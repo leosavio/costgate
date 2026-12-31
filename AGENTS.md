@@ -40,6 +40,15 @@ Bulk API e devolve Markdown/JSON + exit code para gate de PR (HTML autocontido o
 
 ## Estado atual (onde parei)
 
+2026-12-31 (depois da v0.3.1): o `refresh-pricing.yml` roda os mesmos passos de lint (gofmt,
+`go vet`, staticcheck) e `go test -race` do `ci.yml` sobre os snapshots novos e escreve o resultado
+no corpo do PR do bot. A `main` não exige check, então o PR pode ser mergeado com essa evidência
+depois de revisar o diff de preços; aprovar o run de `ci` (preso em `action_required` pelo
+`GITHUB_TOKEN`) só acrescenta as outras três plataformas. Settings: alertas e security updates do
+Dependabot e CodeQL default setup ligados pelo orquestrador (secret scanning e push protection já
+estavam). Foundation: pin 0.3.1 mergeado pelo operador (foundation#28), apply `No changes` nos três
+stacks. Troca de nome: semana que vem (operador).
+
 > Última atualização: 2026-12-31 (11ª sessão, v0.3.1 de segurança e padrão P11)
 
 11ª sessão (manutenção): **v0.3.1** publicada (segurança + preços). Go 1.27.5 no `go.mod` zera 14
