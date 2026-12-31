@@ -1,7 +1,7 @@
 ---
 type: guide
 summary: "Contrato de contexto do repo costgate para agentes: CLI Go (MIT) que projeta o custo mensal AWS de um terraform/tofu plan com snapshot da Price List Bulk API e gate fail-closed de PR."
-updated: 2026-11-20
+updated: 2026-12-31
 tags: [agents, aws, cost, terraform]
 ---
 
@@ -40,7 +40,24 @@ Bulk API e devolve Markdown/JSON + exit code para gate de PR (HTML autocontido o
 
 ## Estado atual (onde parei)
 
-> Última atualização: 2026-11-20 (10ª sessão, v0.3.0 e título com total)
+> Última atualização: 2026-12-31 (11ª sessão, v0.3.1 de segurança e padrão P11)
+
+11ª sessão (manutenção): **v0.3.1** publicada (segurança + preços). Go 1.27.5 no `go.mod` zera 14
+vulnerabilidades da biblioteca padrão alcançáveis com Go 1.27.1 (`net/http` e cliente HTTP/2,
+`crypto/tls`, `crypto/x509`, `net/textproto`, `encoding/json`), achadas pela atualização de preços;
+`govulncheck` no fonte e `-mode binary` no binário publicado não acusam nada. Padrão P11 do
+portfólio: `security.yml` (`govulncheck` v1.10.0 + `zizmor` 1.33.1, a cada mudança e semanal),
+`dependabot.yml` com `gomod`, `SECURITY.md`, `docs/security-analysis.md` (+ pt-BR), seção Security
+nos READMEs e `CHANGELOG.md`. `install-smoke.yml` perdeu o gatilho `workflow_run` e todo `GITHUB_ENV`
+(zizmor `dangerous-triggers`/`github-env`); o `release.yml` dispara o smoke e marca tag com hífen
+como pre-release. PRs de preço #20 (refresh de 2026-12-28, aprovação manual do run gated) e Dependabot
+#22 (setup-go 7.1.0, cosign-installer 4.1.4) mergeados. Verificação da release: cosign `Verified OK`,
+checksum e `costgate version` do darwin/arm64, fórmula do tap em 0.3.1, install-smoke verde nas 12
+células (go install esperou o proxy). Pin no foundation (0.2.0 → 0.3.1) aberto em PR, sem merge.
+Settings do repo pendentes com o operador: alertas e security updates do Dependabot e CodeQL default
+setup (secret scanning + push protection já ligados).
+
+> Última atualização anterior: 2026-11-20 (10ª sessão, v0.3.0 e título com total)
 
 10ª sessão: validação 2 no workshop Spark on EKS (`aws-spark-on-eks-workshop/extra-02-avaliacao-ferramentas/kubecost-costgate-insights.md`,
 C1–C9 ok, C5 de tela pendente). Release [v0.3.0](https://github.com/leosavio/costgate/releases/tag/v0.3.0)
@@ -142,8 +159,9 @@ Operador confirmou D4/D5 da ADR-001. Integração com o foundation **só documen
 ## Próximos passos
 
 - [ ] Foundation: errata na ADR-011 §2 (Infracost → costgate) e job de custo a partir de `docs/integration/github-actions.md`
-- [ ] Foundation: pin 0.3.0 no job `cost` (hoje 0.2.0; `--region` mudou de sentido, conferir o comentário de um PR)
-- [ ] Release v0.4.0 (P12 título com total, P11 tier, P13 node group e Secrets Manager)
+- [ ] Foundation: pin 0.3.1 aberto em PR (`leosavio/foundation-org-leo-plan#28`, sem merge); o operador revê o impacto de custo (0.3.x precifica por região) e faz o merge
+- [ ] Settings do repo (decisão do operador): ligar alertas e security updates do Dependabot e o CodeQL default setup
+- [ ] Release v0.4.0 quando houver novidade de usuário (P12 título, P11 tier, P13 node group e Secrets Manager já saíram na 0.3.0/0.3.1)
 - [ ] `aws_eks_node_group` com launch template: ler tipo e disco do `aws_launch_template` do mesmo plan (hoje: não precificado sem `instance_types`, disco pela premissa `root_volume_gb`)
 - [ ] Preço de Local Zone / Wavelength (hoje recebe o preço da região-mãe) quando um caso real pedir
 - [ ] Partição China (`cn-*`): endpoint `pricing.cn-north-1.amazonaws.com.cn`, preços em CNY; exige moeda no relatório
