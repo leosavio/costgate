@@ -1,6 +1,7 @@
 # costgate
 
 [![CI](https://github.com/leosavio/costgate/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/leosavio/costgate/actions/workflows/ci.yml?query=branch%3Amain)
+[![security](https://github.com/leosavio/costgate/actions/workflows/security.yml/badge.svg?branch=main)](docs/security-analysis.md)
 [![Release](https://img.shields.io/github/v/release/leosavio/costgate)](https://github.com/leosavio/costgate/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 [![Go 1.27](https://img.shields.io/badge/go-1.27-00ADD8)](go.mod)
@@ -545,6 +546,21 @@ summary and a separate job (the only one with `actions: write`) deletes it.
   embedded (another Price List endpoint, prices in CNY).
 - A resource whose region the plan does not state (a new resource with the provider region from
   `AWS_REGION`) is priced in the default region and counted in the `region_assumed` warning.
+
+## Security
+
+- No AWS credential and no account call: prices come from the public Price List Bulk API, fetched
+  only by `costgate pricing refresh`. The gate reads your plan locally and sends nothing; the binary
+  has no telemetry.
+- Embedded snapshots carry a `sha256` the loader verifies, so a tampered snapshot is rejected.
+- Every change and every week: `govulncheck`, `zizmor`, CodeQL, Dependabot and secret scanning.
+- Latest analysis, 2026-12-31 on 0.3.1: no known vulnerability reachable from the code or present in
+  the published binary, and no open alert. 0.1.0 to 0.3.0 were built with Go 1.27.1 and carry 14
+  standard-library vulnerabilities: upgrade to 0.3.1 or later.
+
+Checks, findings history and how to repeat them on a release:
+[docs/security-analysis.md](docs/security-analysis.md). To report a vulnerability, see
+[SECURITY.md](SECURITY.md).
 
 ## Development
 
