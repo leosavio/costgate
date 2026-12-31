@@ -59,7 +59,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes-file - <<'EOF'
+          pre=""
+          case "$TAG" in *-*) pre="--prerelease" ;; esac
+          # shellcheck disable=SC2086 # $pre is empty or one flag
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "$TAG" $pre --notes-file - <<'EOF'
           Binaries for darwin/linux on arm64/amd64. Verify before use:
 
           ```sh
