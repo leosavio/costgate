@@ -1,5 +1,12 @@
 version: 2
 updates:
+  # costgate uses the Go standard library only; this keeps the toolchain
+  # advisories visible and bumps any module added later.
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
