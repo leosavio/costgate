@@ -13,9 +13,12 @@ name: refresh-pricing
 # reviewer finds one PR with the latest prices. Do not push to it by hand.
 # Requires "Allow GitHub Actions to create and approve pull requests" in the
 # repository settings. A PR opened with GITHUB_TOKEN creates the ci run in an
-# approval-required state: approve it from the PR merge box before merging
+# approval-required state
 # (https://docs.github.com/en/actions/concepts/security/github_token, "When
-# GITHUB_TOKEN triggers workflow runs").
+# GITHUB_TOKEN triggers workflow runs"). This job therefore runs the lint and
+# test steps of ci.yml itself and writes the result in the PR body; main has
+# no required status check, so the PR can be merged on that evidence, and
+# approving the ci run only adds the other three platforms.
 #
 # dry_run_pr (manual only) proves the PR path without touching main or the
 # real snapshots: it adds pricing/test-marker.txt on a throwaway
@@ -77,8 +80,19 @@ jobs:
             "$RUNNER_TEMP/costgate" pricing verify --region "$(basename "$f" .json.gz)" --pricing "$f" >/dev/null
           done
 
+      # The same lint and test steps as the lint job and one cell of the test
+      # matrix of ci.yml, run here because the ci run of the bot PR waits for
+      # approval. The PR body records that they passed.
+      - name: lint with the new snapshots
+        run: |
+          set -eu
+          test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+          go vet ./...
+          go install honnef.co/go/tools/cmd/staticcheck@v0.8.2 # 2026.2.2
+          "$(go env GOPATH)/bin/staticcheck" ./...
+
       - name: test with the new snapshots
-        run: go test -count=1 ./...
+        run: go test -race -count=1 ./...
 
       - name: compare prices
         id: cmp
@@ -112,8 +126,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -eu
+          # Every step before this one fails the job on error, so reaching it means they passed.
+          # shellcheck disable=SC2016 # the backticks are Markdown, not command substitution
+          checks="$(printf '## Checks run by this workflow\n\nOn the refreshed snapshots, in [run %s](%s) on ubuntu-24.04: `pricing verify` of every region, gofmt, `go vet`, staticcheck and `go test -race`, all passed (the same steps as the lint job and one cell of the test matrix of `ci.yml`).\n\nThe `ci` run of this PR waits for approval because a PR opened with `GITHUB_TOKEN` does not start workflows on its own. `main` requires no status check: after reviewing the price diff, merge on the evidence above, or approve the `ci` run first to add the other three platforms.' "$RUN_ID" "$RUN_URL")"
           if [ "$DRY_RUN" = true ]; then
             branch="pricing/refresh-test-${RUN_ID}"
             title="test(pricing): dry run of the refresh PR (run ${RUN_ID}), do not merge"
@@ -123,7 +141,7 @@ jobs:
           else
             branch="$BRANCH"
             title="chore(pricing): refresh embedded price snapshots"
-            body="$(printf 'Automatic refresh from the public AWS Price List Bulk API (run %s). Prices that changed, by region:\n\n%s\n\nThis branch is rewritten by every refresh that finds a price change; review the price diff before merging.' "$RUN_ID" "$(cat "$RUNNER_TEMP/price-diff.md")")"
+            body="$(printf 'Automatic refresh from the public AWS Price List Bulk API (run %s). Prices that changed, by region:\n\n%s\n\nThis branch is rewritten by every refresh that finds a price change; review the price diff before merging.\n\n%s' "$RUN_ID" "$(cat "$RUNNER_TEMP/price-diff.md")" "$checks")"
             label_args=""
           fi
           gh auth setup-git
